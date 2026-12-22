@@ -64,6 +64,18 @@ func TestNumber_toString(t *testing.T) {
                 new Number(Number.NEGATIVE_INFINITY).toString(undefined)
             ]
         `, "0,0,0,-1,1,NaN,Infinity,-Infinity")
+
+		// Fractions, https://github.com/robertkrimen/otto/issues/527
+		test(`((1808927037068898626 / 1e15) * Math.PI).toString(36)`, "4du.wtt5xm9k")
+		test(`[(0.5).toString(2), (-255.5).toString(16), (-0.5).toString(2)].join()`, "0.1,-ff.8,-0.1")
+		test(`[(0.1).toString(3), Math.PI.toString(36)].join()`, "0.0022002200220022002200220022002201,3.53i5ab8p5f")
+		test(`[(1e-7).toString(16), (5e-324).toString(2).length].join()`, "0.000001ad7f29abcaf48,1076")
+
+		// The last digit rounds up and carries into the previous ones
+		test(`(0.7999999999999999).toString(25)`, "0.k")
+
+		// Integers that don't fit in an int64
+		test(`[(1e21).toString(16), (-1e21).toString(16), Math.pow(2, 64).toString(2).length].join()`, "3635c9adc5dea00000,-3635c9adc5dea00000,65")
 	})
 }
 

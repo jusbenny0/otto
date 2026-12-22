@@ -41,10 +41,12 @@ func numberToStringRadix(value Value, radix int) string {
 	case float == 0:
 		return "0"
 	}
-	// FIXME This is very broken
-	// Need to do proper radix conversion for floats, ...
-	// This truncates large floats (so bad).
-	return strconv.FormatInt(int64(float), radix)
+	sign := ""
+	if float < 0 {
+		sign = "-"
+		float = -float
+	}
+	return sign + positiveToStringRadix(float, radix)
 }
 
 func (v Value) string() string {

@@ -140,3 +140,49 @@ func numberToPrecision(value float64, precision int) string {
 		return sign + "0." + strings.Repeat("0", -(exponent+1)) + digits
 	}
 }
+
+// positiveToStringRadix formats a finite value > 0 in the given radix. The
+// spec leaves the precision to the implementation. The integer part here is
+// exact, and the fraction stops at the precision of value, using the same
+// float64 steps as V8 so that both give the same digits.
+func positiveToStringRadix(value float64, radix int) string {
+	const digitChars = "0123456789abcdefghijklmnopqrstuvwxyz"
+
+	integer, fraction := math.Modf(value)
+	base := float64(radix)
+	// Half the distance to the next float64: once what is left of the
+	// fraction is below it, more digits don't make the result more precise.
+	delta := max((math.Nextafter(value, math.Inf(1))-value)/2, math.SmallestNonzeroFloat64)
+	var digits []byte
+	for fraction >= delta {
+		fraction *= base
+		delta *= base
+		digit := int(fraction)
+		fraction -= float64(digit)
+		digits = append(digits, byte(digit))
+		if (fraction > 0.5 || (fraction == 0.5 && digit%2 == 1)) && fraction+delta > 1 {
+			// The next digit up is close enough, so round up and stop. Digits
+			// that overflow are dropped, as they would be trailing zeros.
+			last := len(digits) - 1
+			for last >= 0 && int(digits[last]) == radix-1 {
+				last--
+			}
+			digits = digits[:last+1]
+			if last >= 0 {
+				digits[last]++
+			} else {
+				integer++
+			}
+			break
+		}
+	}
+
+	whole, _ := big.NewFloat(integer).Int(nil)
+	if len(digits) == 0 {
+		return whole.Text(radix)
+	}
+	for i, digit := range digits {
+		digits[i] = digitChars[digit]
+	}
+	return whole.Text(radix) + "." + string(digits)
+}
